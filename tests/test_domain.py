@@ -98,6 +98,42 @@ def test_missing_required_fields_are_rejected() -> None:
         Puzzle.model_validate({"id": "puzzle", "title": "Incomplete"})
 
 
+@pytest.mark.parametrize(
+    ("constructor", "data"),
+    [
+        (Character, {"id": "", "name": "Player"}),
+        (Event, {"id": " ", "description": "Goal", "participant_ids": []}),
+        (Proposition, {"subject_id": "\t", "predicate": "scored", "object": True}),
+        (Fact, {"id": "fact", "statement": "A fact", "related_event_ids": [""]}),
+        (
+            CausalRelation,
+            {
+                "id": "cause",
+                "cause_event_ids": ["event"],
+                "effect_event_id": " ",
+                "explanation": "A cause",
+            },
+        ),
+        (TemporalRelation, {"earlier_event_id": "event", "later_event_id": " "}),
+    ],
+)
+def test_empty_or_whitespace_ids_are_rejected(
+    constructor: type[Any], data: dict[str, Any]
+) -> None:
+    """Entity IDs and references must contain a non-whitespace character."""
+    with pytest.raises(ValidationError):
+        constructor.model_validate(data)
+
+
+def test_empty_puzzle_id_is_rejected(football_puzzle: Puzzle) -> None:
+    """Puzzle IDs use the same non-blank rule as world entity IDs."""
+    data = deepcopy(football_puzzle.model_dump(mode="json"))
+    data["id"] = "\n  "
+
+    with pytest.raises(ValidationError):
+        Puzzle.model_validate(data)
+
+
 def test_unsupported_difficulty_is_rejected(football_puzzle: Puzzle) -> None:
     """Difficulty accepts only the four levels defined by the design."""
     data = deepcopy(football_puzzle.model_dump(mode="json"))
@@ -174,6 +210,39 @@ def test_disclosed_fact_must_exist(football_puzzle: Puzzle) -> None:
 
     with pytest.raises(ValidationError, match=r"reference\(s\) do not exist"):
         Puzzle.model_validate(data)
+
+
+def test_duplicate_references_are_rejected(football_puzzle: Puzzle) -> None:
+    """All ID collections representing references reject repeated entries."""
+    with pytest.raises(ValidationError, match="Duplicate Event participant"):
+        Event.model_validate(
+            {"id": "event", "description": "A goal", "participant_ids": ["p", "p"]}
+        )
+
+    with pytest.raises(ValidationError, match="Duplicate Fact related event"):
+        Fact.model_validate(
+            {
+                "id": "fact",
+                "statement": "A fact",
+                "related_event_ids": ["event", "event"],
+            }
+        )
+
+    with pytest.raises(ValidationError, match="Duplicate CausalRelation cause"):
+        CausalRelation.model_validate(
+            {
+                "id": "cause",
+                "cause_event_ids": ["event", "event"],
+                "effect_event_id": "effect",
+                "explanation": "A cause",
+            }
+        )
+
+    puzzle_data = deepcopy(football_puzzle.model_dump(mode="json"))
+    disclosed_id = puzzle_data["disclosed_fact_ids"][0]
+    puzzle_data["disclosed_fact_ids"] = [disclosed_id, disclosed_id]
+    with pytest.raises(ValidationError, match="Duplicate Puzzle disclosed fact"):
+        Puzzle.model_validate(puzzle_data)
 
 
 def test_causal_relation_requires_a_cause() -> None:
@@ -255,6 +324,37 @@ def test_causal_graph_must_be_acyclic() -> None:
         World.model_validate(data)
 
 
+def test_disconnected_temporal_and_causal_components_are_valid() -> None:
+    """Both DAG validators accept two independent event components."""
+    data = _valid_world_data()
+    data["events"].append(
+        {"id": "d", "description": "Fourth event", "participant_ids": []}
+    )
+    data["temporal_relations"] = [
+        {"earlier_event_id": "a", "later_event_id": "b"},
+        {"earlier_event_id": "c", "later_event_id": "d"},
+    ]
+    data["causal_relations"] = [
+        {
+            "id": "cause-a-b",
+            "cause_event_ids": ["a"],
+            "effect_event_id": "b",
+            "explanation": "First independent component",
+        },
+        {
+            "id": "cause-c-d",
+            "cause_event_ids": ["c"],
+            "effect_event_id": "d",
+            "explanation": "Second independent component",
+        },
+    ]
+
+    world = World.model_validate(data)
+
+    assert len(world.temporal_relations) == 2
+    assert len(world.causal_relations) == 2
+
+
 def test_multiple_causes_are_supported() -> None:
     """A single effect may reference multiple distinct cause events."""
     data = _valid_world_data()
@@ -269,7 +369,34 @@ def test_multiple_causes_are_supported() -> None:
 
     world = World.model_validate(data)
 
-    assert world.causal_relations[0].cause_event_ids == ["a", "b"]
+    assert world.causal_relations[0].cause_event_ids == ("a", "b")
+
+
+def test_multiple_cause_relations_can_share_a_downstream_effect() -> None:
+    """Distinct multi-cause relations may converge without creating a cycle."""
+    data = _valid_world_data()
+    data["causal_relations"] = [
+        {
+            "id": "first-cause-set",
+            "cause_event_ids": ["a", "b"],
+            "effect_event_id": "d",
+            "explanation": "The first combination contributes to event d.",
+        },
+        {
+            "id": "second-cause-set",
+            "cause_event_ids": ["b", "c"],
+            "effect_event_id": "d",
+            "explanation": "The second combination contributes to event d.",
+        },
+    ]
+    data["events"].append(
+        {"id": "d", "description": "Fourth event", "participant_ids": []}
+    )
+
+    world = World.model_validate(data)
+
+    assert world.causal_relations[0].effect_event_id == "d"
+    assert world.causal_relations[1].effect_event_id == "d"
 
 
 def test_temporal_order_does_not_create_causal_relation() -> None:
@@ -282,4 +409,30 @@ def test_temporal_order_does_not_create_causal_relation() -> None:
     world = World.model_validate(data)
 
     assert world.temporal_relations
-    assert world.causal_relations == []
+    assert world.causal_relations == ()
+
+
+def test_validated_puzzle_and_world_are_deeply_immutable(
+    football_puzzle: Puzzle,
+) -> None:
+    """Frozen models and tuple collections block ordinary nested mutation."""
+    with pytest.raises(ValidationError, match="frozen"):
+        football_puzzle.world.events = ()
+
+    with pytest.raises(ValidationError, match="frozen"):
+        football_puzzle.world.events[0].description = "Changed after validation"
+
+    with pytest.raises(AttributeError):
+        football_puzzle.world.events[0].participant_ids.append("another-player")
+
+    with pytest.raises(TypeError):
+        football_puzzle.tags[0] = "changed"
+
+    with pytest.raises(ValidationError, match="frozen"):
+        football_puzzle.tags += ("new-tag",)
+
+
+def test_model_copy_updates_are_revalidated(football_puzzle: Puzzle) -> None:
+    """The supported copy API cannot bypass cross-model domain validation."""
+    with pytest.raises(ValidationError, match=r"reference\(s\) do not exist"):
+        football_puzzle.model_copy(update={"disclosed_fact_ids": ("missing",)})

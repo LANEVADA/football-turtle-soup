@@ -23,6 +23,9 @@ Core domain models are in `football_turtle_soup.domain`. They represent
 characters, events, propositions, facts, causal and temporal relations, worlds,
 difficulty, and puzzles. The schema checks field types, entity ID uniqueness,
 references, non-self relations, and acyclicity of temporal and causal graphs.
+Validated models are immutable, and their collection fields are tuples in Python.
+Construction accepts JSON-style arrays, which remain arrays during JSON
+serialization; changing a puzzle requires constructing and validating a new model.
 
 These checks establish structural validity only. They do not prove that a
 story's events, causal explanations, or solution are factually or logically
