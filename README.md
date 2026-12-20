@@ -1,26 +1,37 @@
-cat > README.md <<'EOF'
 # Football Turtle Soup AI
 
-A local AI-powered turtle soup generation and hosting system.
+A local AI-powered system for creating, validating, and hosting interactive
+turtle soup puzzles, initially focused on football.
 
-## Project Goals
+## Goals
 
-- Generate high-quality football-themed turtle soup puzzles.
-- Validate logical consistency and deductibility.
-- Support AI-hosted interactive games.
-- Build a reusable puzzle database.
-- Explore preference learning and reinforcement learning.
+- Prioritize logical consistency, deductibility, and player engagement.
+- Keep structured domain data separate from natural-language puzzle text.
+- Separate deterministic structural validation from future LLM evaluation.
 
-## Technology Stack
+## Technology
 
-- Python
-- Pydantic
-- Ollama
-- Qwen
-- SQLite
-- FastAPI / Streamlit
+- Python 3.11
+- Pydantic 2.x
+- Ollama for planned local inference
+- SQLite, FastAPI, and Streamlit for planned persistence and interfaces
+- pytest
 
-## Development Status
+## M1 Domain Models
 
-Phase 1: Foundation and Puzzle Generation.
-EOF
+Core domain models are in `football_turtle_soup.domain`. They represent
+characters, events, propositions, facts, causal and temporal relations, worlds,
+difficulty, and puzzles. The schema checks field types, entity ID uniqueness,
+references, non-self relations, and acyclicity of temporal and causal graphs.
+
+These checks establish structural validity only. They do not prove that a
+story's events, causal explanations, or solution are factually or logically
+correct. Temporal ordering alone is never treated as proof of causation.
+
+Run the M1 tests with `pytest` from the repository root.
+
+## Development Scope
+
+The current milestone is domain modeling. LLM inference, puzzle generation,
+game hosting, persistence, and preference or reinforcement learning are future
+work and are not implemented here.

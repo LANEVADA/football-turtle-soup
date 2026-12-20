@@ -1,0 +1,71 @@
+{
+  "id": "ucl-2011-wembley",
+  "title": "The Wembley Rematch",
+  "category": "Champions League Final",
+  "topic": "2011 FC Barcelona vs Manchester United",
+  "tags": ["football", "UEFA Champions League", "FC Barcelona", "Manchester United"],
+  "difficulty": "Medium",
+  "surface": "Manchester United equalized before halftime in the 2011 Wembley final, but still lost to Barcelona. What changed after the equalizer?",
+  "solution": "Lionel Messi scored from outside the penalty area in the 54th minute to put Barcelona back in front, and David Villa added a third in the 69th minute. Barcelona won 3-1.",
+  "world": {
+    "characters": [
+      {"id": "pedro-rodriguez", "name": "Pedro Rodríguez", "description": "Barcelona forward"},
+      {"id": "lionel-messi", "name": "Lionel Messi", "description": "Barcelona forward"},
+      {"id": "david-villa", "name": "David Villa", "description": "Barcelona forward"},
+      {"id": "wayne-rooney", "name": "Wayne Rooney", "description": "Manchester United forward"}
+    ],
+    "events": [
+      {"id": "pedro-goal", "description": "Pedro scored for Barcelona in the 27th minute.", "participant_ids": ["pedro-rodriguez"]},
+      {"id": "rooney-goal", "description": "Wayne Rooney equalized for Manchester United in the 34th minute.", "participant_ids": ["wayne-rooney"]},
+      {"id": "messi-shot", "description": "Messi struck the ball from outside the penalty area.", "participant_ids": ["lionel-messi"]},
+      {"id": "messi-goal", "description": "Lionel Messi scored in the 54th minute to restore Barcelona's lead.", "participant_ids": ["lionel-messi"]},
+      {"id": "villa-goal", "description": "David Villa scored Barcelona's third goal in the 69th minute.", "participant_ids": ["david-villa"]},
+      {"id": "final-whistle", "description": "The match ended with Barcelona winning 3-1.", "participant_ids": []}
+    ],
+    "facts": [
+      {
+        "id": "halftime-equalizer",
+        "statement": "Rooney's goal made the score 1-1 before halftime.",
+        "proposition": {
+          "subject_id": "wayne-rooney",
+          "predicate": "scored_in_minute",
+          "object": 34
+        },
+        "related_event_ids": ["rooney-goal"]
+      },
+      {
+        "id": "messi-restored-lead",
+        "statement": "Messi restored Barcelona's lead after halftime.",
+        "proposition": null,
+        "related_event_ids": ["messi-goal"]
+      },
+      {
+        "id": "final-score",
+        "statement": "Barcelona won the final 3-1.",
+        "proposition": {
+          "subject_id": "fc-barcelona",
+          "predicate": "final_score_against_manchester_united",
+          "object": "3-1"
+        },
+        "related_event_ids": ["final-whistle"]
+      }
+    ],
+    "causal_relations": [
+      {
+        "id": "messi-shot-produces-goal",
+        "cause_event_ids": ["messi-shot"],
+        "effect_event_id": "messi-goal",
+        "explanation": "Messi's long-range strike resulted in the goal that restored Barcelona's lead."
+      }
+    ],
+    "temporal_relations": [
+      {"earlier_event_id": "pedro-goal", "later_event_id": "rooney-goal"},
+      {"earlier_event_id": "rooney-goal", "later_event_id": "messi-shot"},
+      {"earlier_event_id": "messi-shot", "later_event_id": "messi-goal"},
+      {"earlier_event_id": "messi-goal", "later_event_id": "villa-goal"},
+      {"earlier_event_id": "villa-goal", "later_event_id": "final-whistle"}
+    ]
+  },
+  "disclosed_fact_ids": ["halftime-equalizer"],
+  "applied_constraints": ["Use a real UEFA Champions League final", "Keep the surface concise"]
+}
