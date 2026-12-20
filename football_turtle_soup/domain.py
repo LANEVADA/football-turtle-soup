@@ -4,10 +4,17 @@ from collections import deque
 from enum import Enum
 from typing import Annotated, Any, Mapping, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 
 _NonBlankID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+_NonBlankText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class _DomainModel(BaseModel):
@@ -31,7 +38,7 @@ class Character(_DomainModel):
     """A person or other named character represented in a puzzle world."""
 
     id: _NonBlankID
-    name: str
+    name: _NonBlankText
     description: str | None = None
 
 
@@ -39,7 +46,7 @@ class Event(_DomainModel):
     """An event in the hidden world, with participants referenced by character ID."""
 
     id: _NonBlankID
-    description: str
+    description: _NonBlankText
     participant_ids: tuple[_NonBlankID, ...]
 
     @field_validator("participant_ids")
@@ -56,7 +63,7 @@ class Proposition(_DomainModel):
     """A structured subject-predicate-object representation of a fact."""
 
     subject_id: _NonBlankID
-    predicate: str
+    predicate: _NonBlankText
     object: str | bool | int | float | None
 
 
@@ -64,7 +71,7 @@ class Fact(_DomainModel):
     """A natural-language fact that may optionally include a structured proposition."""
 
     id: _NonBlankID
-    statement: str
+    statement: _NonBlankText
     proposition: Proposition | None = None
     related_event_ids: tuple[_NonBlankID, ...]
 
@@ -84,7 +91,7 @@ class CausalRelation(_DomainModel):
     id: _NonBlankID
     cause_event_ids: tuple[_NonBlankID, ...]
     effect_event_id: _NonBlankID
-    explanation: str
+    explanation: _NonBlankText
 
     @field_validator("cause_event_ids")
     @classmethod
@@ -199,13 +206,13 @@ class Puzzle(_DomainModel):
     """A player-facing puzzle paired with its complete hidden world and solution."""
 
     id: _NonBlankID
-    title: str
-    category: str
+    title: _NonBlankText
+    category: _NonBlankText
     topic: str | None = None
     tags: tuple[str, ...]
     difficulty: Difficulty
-    surface: str
-    solution: str
+    surface: _NonBlankText
+    solution: _NonBlankText
     world: World
     disclosed_fact_ids: tuple[_NonBlankID, ...]
     applied_constraints: tuple[str, ...]

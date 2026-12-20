@@ -26,6 +26,10 @@ references, non-self relations, and acyclicity of temporal and causal graphs.
 Validated models are immutable, and their collection fields are tuples in Python.
 Construction accepts JSON-style arrays, which remain arrays during JSON
 serialization; changing a puzzle requires constructing and validating a new model.
+Required human-readable fields are trimmed and reject empty values. Optional
+descriptions and topic remain optional. `Proposition.subject_id` is an opaque,
+non-blank reference in M1; validating it against entities is deferred until a
+general entity registry is designed.
 
 These checks establish structural validity only. They do not prove that a
 story's events, causal explanations, or solution are factually or logically

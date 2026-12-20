@@ -18,6 +18,39 @@ from football_turtle_soup import (
     World,
 )
 
+_REQUIRED_TEXT_CASES = [
+    (Character, {"id": "player", "name": "Player"}, "name"),
+    (
+        Event,
+        {"id": "event", "description": "A goal", "participant_ids": []},
+        "description",
+    ),
+    (
+        Proposition,
+        {"subject_id": "player", "predicate": "scored", "object": True},
+        "predicate",
+    ),
+    (
+        Fact,
+        {"id": "fact", "statement": "A goal was scored", "related_event_ids": []},
+        "statement",
+    ),
+    (
+        CausalRelation,
+        {
+            "id": "relation",
+            "cause_event_ids": ["cause"],
+            "effect_event_id": "effect",
+            "explanation": "The cause produced the effect.",
+        },
+        "explanation",
+    ),
+    (Puzzle, None, "title"),
+    (Puzzle, None, "category"),
+    (Puzzle, None, "surface"),
+    (Puzzle, None, "solution"),
+]
+
 
 def _world_data(puzzle: Puzzle) -> dict[str, Any]:
     """Return mutable JSON-compatible world data derived from the football fixture."""
@@ -132,6 +165,68 @@ def test_empty_puzzle_id_is_rejected(football_puzzle: Puzzle) -> None:
 
     with pytest.raises(ValidationError):
         Puzzle.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("constructor", "payload", "field"), _REQUIRED_TEXT_CASES
+)
+@pytest.mark.parametrize("invalid_text", ["", " \t\n"])
+def test_required_text_fields_reject_empty_or_whitespace(
+    constructor: type[Any],
+    payload: dict[str, Any] | None,
+    field: str,
+    invalid_text: str,
+    football_puzzle: Puzzle,
+) -> None:
+    """Required human-readable fields reject empty and whitespace-only values."""
+    data = (
+        deepcopy(payload)
+        if payload is not None
+        else deepcopy(football_puzzle.model_dump(mode="json"))
+    )
+    data[field] = invalid_text
+
+    with pytest.raises(ValidationError):
+        constructor.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("constructor", "payload", "field"), _REQUIRED_TEXT_CASES
+)
+def test_required_text_fields_strip_surrounding_whitespace(
+    constructor: type[Any],
+    payload: dict[str, Any] | None,
+    field: str,
+    football_puzzle: Puzzle,
+) -> None:
+    """Required text values are normalized before they enter the domain model."""
+    data = (
+        deepcopy(payload)
+        if payload is not None
+        else deepcopy(football_puzzle.model_dump(mode="json"))
+    )
+    data[field] = "  Normalized text  "
+
+    model = constructor.model_validate(data)
+
+    assert getattr(model, field) == "Normalized text"
+
+
+def test_optional_description_and_topic_remain_optional(
+    football_puzzle: Puzzle,
+) -> None:
+    """Optional descriptive fields may still be omitted or explicitly null."""
+    character = Character.model_validate({"id": "player", "name": "Player"})
+    assert character.description is None
+
+    character_with_null_description = Character.model_validate(
+        {"id": "player", "name": "Player", "description": None}
+    )
+    assert character_with_null_description.description is None
+
+    puzzle_data = deepcopy(football_puzzle.model_dump(mode="json"))
+    puzzle_data.pop("topic")
+    assert Puzzle.model_validate(puzzle_data).topic is None
 
 
 def test_unsupported_difficulty_is_rejected(football_puzzle: Puzzle) -> None:

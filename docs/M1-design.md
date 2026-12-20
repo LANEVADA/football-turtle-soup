@@ -162,3 +162,12 @@ Do not commit or merge automatically.
 - Realistic football puzzle fixture.
 - Updated project documentation.
 - Implementation report with modified files, design decisions, test results, and limitations.
+
+## 9. Final M1 Model Invariants
+
+- All finalized domain models are frozen Pydantic models. Every collection is stored as a tuple, including collections nested in `World` and other entities, so validation cannot be invalidated through ordinary in-place mutation.
+- Model construction accepts list/JSON-array inputs. JSON serialization emits arrays; Python model attributes expose tuples. Any copy with updates must be revalidated.
+- All entity IDs and ID references are non-blank; surrounding whitespace is stripped.
+- Required human-readable fields are non-empty after surrounding whitespace is stripped: `Character.name`, `Event.description`, `Proposition.predicate`, `Fact.statement`, `CausalRelation.explanation`, `Puzzle.title`, `Puzzle.category`, `Puzzle.surface`, and `Puzzle.solution`. Optional descriptions and topic remain optional.
+- Duplicate IDs are rejected in ID-bearing entity collections. Duplicate references are also rejected in `Event.participant_ids`, `Fact.related_event_ids`, `CausalRelation.cause_event_ids`, and `Puzzle.disclosed_fact_ids`.
+- `Proposition.subject_id` is a non-blank opaque entity reference in M1. Cross-reference validation is deferred until a general entity registry is designed; no separate `Entity` model is introduced in this milestone.
